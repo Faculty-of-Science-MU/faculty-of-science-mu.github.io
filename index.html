@@ -3294,17 +3294,21 @@ function handleSubmit(heading, def){
   function proceed(){
     var now = new Date();
     var dateStr = now.toLocaleDateString('ar-EG') + ' ' + now.toLocaleTimeString('ar-EG', {hour:'2-digit', minute:'2-digit'});
-    var rows = [['البرنامج', effectiveHeading], ['التاريخ', dateStr]];
+    // The sheet already stamps its own "التاريخ والوقت" column server-side,
+    // so the submission itself carries no date -- it only appears on the
+    // student's receipt below.
+    var rows = [['البرنامج', effectiveHeading]];
     if (sheetProgram !== program.label) rows.push(['الفئة', program.label]);
     fields.forEach(function(f){
       if (values[f.key]) rows.push([f.label, values[f.key]]);
     });
+    var receiptRows = [['البرنامج', effectiveHeading], ['التاريخ', dateStr]].concat(rows.slice(1));
 
     lastSubmission = {
       program: program.label,
       heading: effectiveHeading,
       date: dateStr,
-      rows: rows,
+      rows: receiptRows,
       contactName: def.contact ? values[def.contact.name] : '',
       contactPhone: def.contact ? values[def.contact.phone] : '',
       contactEmail: def.contact ? values[def.contact.email] : ''
@@ -3315,7 +3319,7 @@ function handleSubmit(heading, def){
     } else {
       submitToSheet(sheetProgram, rows);
     }
-    renderReceipt(rows);
+    renderReceipt(receiptRows);
     showView('confirm');
   }
 
