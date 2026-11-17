@@ -2956,7 +2956,10 @@ var CERT_FORM_DEF = {
   ],
   contact: { name:'name_ar', phone:'phone', email:'email' },
   idField: 'nid',
-  submitType: 'certificate'
+  submitType: 'certificate',
+  // Certificates and general certifications are recurring services -- the
+  // same student may legitimately request them again and again.
+  allowMultiple: true
 };
 
 var GENERAL_CERT_TYPES = [
@@ -2988,6 +2991,7 @@ var GENERAL_CERT_DEF = {
   contact: { name:'gc_name_ar', phone:'gc_phone', email:'gc_email' },
   idField: 'gc_nid',
   submitType: 'general_cert',
+  allowMultiple: true,
   sheetLabel: 'الإفادات العامة',
   dynamicHeadingField: 'gc_type',
   customValidate: function(values){
@@ -3325,7 +3329,7 @@ function handleSubmit(heading, def){
 
   // Editing an already-submitted record skips the duplicate check -- it's
   // an update to the same row, not a brand-new submission.
-  if (state.editToken || !def.idField) { proceed(); return; }
+  if (state.editToken || !def.idField || def.allowMultiple) { proceed(); return; }
 
   var nid = values[def.idField];
   if (!nid) { proceed(); return; }
