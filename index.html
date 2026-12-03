@@ -325,6 +325,47 @@
     -webkit-text-stroke:.4px var(--emerald); text-stroke:.4px var(--emerald);
   }
 
+  /* ---------- already-registered notice + "new edit email" action ---------- */
+  .dup-box{
+    display:grid; gap:12px; justify-items:center; text-align:center;
+    border:1px solid var(--gold); border-radius:10px;
+    background:#000; color:#fff;
+    padding:20px 18px 22px;
+    box-shadow:0 16px 30px -22px rgba(0,0,0,.85);
+  }
+  .dup-box .dup-head{
+    display:flex; align-items:center; gap:8px; justify-content:center;
+    font-family:'Amiri', Georgia, serif; font-size:1.12rem; font-weight:700;
+    color:var(--gold-bright);
+  }
+  .dup-box .dup-head svg{ width:22px; height:22px; flex:none; }
+  .dup-box .dup-text{ margin:0; font-size:.9rem; line-height:1.9; color:#fff; max-width:54ch; }
+  .dup-box .dup-text strong{ color:var(--gold-bright); }
+  .dup-box .dup-steps{
+    margin:0; padding-inline-start:20px; text-align:right;
+    font-size:.85rem; line-height:1.95; color:#f1e8d2; max-width:54ch;
+  }
+  .btn-sendedit{
+    appearance:none; cursor:pointer; font:inherit; font-weight:800; font-size:.95rem;
+    display:inline-flex; align-items:center; gap:10px;
+    border:1px solid var(--gold); border-radius:999px; padding:12px 26px;
+    background:linear-gradient(180deg, var(--gold-bright), var(--gold)); color:#241a06;
+    box-shadow:0 10px 22px -10px rgba(0,0,0,.75);
+    transition:transform .15s ease, box-shadow .15s ease, opacity .15s ease;
+  }
+  .btn-sendedit svg{ width:21px; height:21px; flex:none; }
+  .btn-sendedit:hover:not(:disabled){ transform:translateY(-2px); }
+  .btn-sendedit:focus-visible{ outline:2px solid var(--gold-bright); outline-offset:3px; }
+  .btn-sendedit:disabled{ opacity:.6; cursor:default; transform:none; }
+  .btn-sendedit.is-sending{ cursor:progress; }
+  .dup-status{
+    margin:0; font-size:.85rem; line-height:1.85; min-height:1em;
+    color:#f1e8d2; max-width:54ch;
+  }
+  .dup-status.ok{ color:#a6e9bd; font-weight:700; }
+  .dup-status.bad{ color:#ffb8aa; font-weight:700; }
+  @media (prefers-reduced-motion: reduce){ .btn-sendedit{ transition:none; } }
+
   .toast{
     position:fixed; bottom:22px; left:50%; transform:translateX(-50%) translateY(12px);
     background:var(--emerald); color:var(--parchment); border:1px solid var(--gold);
@@ -407,8 +448,8 @@
         <circle cx="50" cy="50" r="42"/>
         <path d="M30 52l14 14 26-30" stroke-linecap="round" stroke-linejoin="round"/>
       </svg>
-      <h2>تم تجهيز طلبك</h2>
-      <p class="lede" style="margin-inline:auto;">دوسي "نسخة بالبريد الإلكتروني" — هتتنسخ كل بياناتك تلقائيًا، وهتتفتح رسالة جاهزة لمكتب الدراسات العليا، الصقي البيانات (Ctrl+V) في نص الرسالة قبل الإرسال.</p>
+      <h2 id="confirmTitle">تم تجهيز طلبك</h2>
+      <p class="lede" id="confirmLede" style="margin-inline:auto;">دوسي "نسخة بالبريد الإلكتروني" — هتتنسخ كل بياناتك تلقائيًا، وهتتفتح رسالة جاهزة لمكتب الدراسات العليا، الصقي البيانات (Ctrl+V) في نص الرسالة قبل الإرسال.</p>
 
       <div class="receipt" id="receiptBox"></div>
 
@@ -442,9 +483,15 @@
 
     <script>
     (function(){
+      // A student following the personal "تعديل البيانات" link from their own
+      // email is let through even while the site is closed to new
+      // registrations. Set this to false to close that door too.
+      var ALLOW_EDIT_WHEN_LOCKED = true;
+      var hasEditToken = /[?&]edit=/.test(location.search);
       var cbName = '__lockCheck_' + Date.now();
       window[cbName] = function(data){
         var locked = !data || data.locked;
+        if (locked && ALLOW_EDIT_WHEN_LOCKED && hasEditToken) locked = false;
         document.getElementById('siteContent').hidden = locked;
         document.getElementById('maintenanceScreen').hidden = !locked;
         delete window[cbName];
@@ -2748,7 +2795,7 @@ var CONFIG = {
 // GET-only, read-only calls to the Apps Script backend via a dynamically
 // injected <script> tag (JSONP) -- the only way to read a response back
 // from it reliably; see submitToSheet's no-cors POST for why writes don't.
-function jsonp(action, params, cb){
+function jsonp(action, params, cb, baseUrl){
   var cbName = '__jp_' + action + '_' + Date.now() + '_' + Math.floor(Math.random()*1e6);
   window[cbName] = function(data){
     cb(data);
@@ -2758,7 +2805,7 @@ function jsonp(action, params, cb){
   var qs = 'action=' + encodeURIComponent(action) + '&callback=' + cbName;
   Object.keys(params || {}).forEach(function(k){ qs += '&' + k + '=' + encodeURIComponent(params[k]); });
   var s = document.createElement('script');
-  s.src = CONFIG.sheetsWebAppUrl + '?' + qs;
+  s.src = (baseUrl || CONFIG.sheetsWebAppUrl) + '?' + qs;
   s.onerror = function(){ cb(null); delete window[cbName]; };
   document.body.appendChild(s);
 }
@@ -3197,6 +3244,7 @@ function renderFormFields(heading, def){
       bannerHtml +
       renderSections(def.sections) +
       linksHtml +
+      '<div id="dupNotice" hidden></div>' +
       '<p class="err" id="dynErr"></p>' +
       '<div class="actions"><button type="submit" class="btn-gold" id="submitBtn">'+btnLabel+'</button></div>' +
     '</form>';
@@ -3266,11 +3314,138 @@ function submitEdit(token, program, rows){
   } catch (err) { /* ignore */ }
 }
 
+/* ---- Already-registered notice + "send me a new edit email" ----
+   When checkDuplicate says the student is already in the sheet we no longer
+   just print a line of text: we show a black notice card that explains the
+   situation and carries an icon button which asks the backend to mail them a
+   fresh "تعديل البيانات" link (a new edit token email). Following that link comes
+   back here as ?edit=TOKEN&program=... and the save is logged as an edit. ---- */
+var ICON_WARN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">' +
+  '<path d="M12 3.4l9.2 16.2H2.8z" stroke-linejoin="round"/>' +
+  '<path d="M12 9.3v5" stroke-linecap="round"/>' +
+  '<circle cx="12" cy="17.3" r="1.05" fill="currentColor" stroke="none"/></svg>';
+
+var ICON_MAIL_EDIT = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">' +
+  '<path d="M2.8 6.4h13.4v7.8H2.8z" stroke-linejoin="round"/>' +
+  '<path d="M2.8 6.4l6.7 5 6.7-5" stroke-linecap="round" stroke-linejoin="round"/>' +
+  '<path d="M14.4 20.6h6.8" stroke-linecap="round"/>' +
+  '<path d="M16.6 18.4l4.3-4.3a1.35 1.35 0 0 0-1.9-1.9l-4.3 4.3v1.9z" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
+var dupContext = null;
+var resendBusy = false;
+var resendCooldownTimer = null;
+
+function hideDuplicateNotice(){
+  var box = document.getElementById('dupNotice');
+  if (box){ box.hidden = true; box.innerHTML = ''; }
+  dupContext = null;
+  resendBusy = false;
+  clearTimeout(resendCooldownTimer);
+}
+
+// Shows only the first couple of characters of the local part, so the student
+// can recognise their own address without it being spelled out on screen.
+function maskEmail(mail){
+  mail = String(mail || '').trim();
+  var at = mail.indexOf('@');
+  if (at < 1) return '';
+  var user = mail.slice(0, at);
+  var shown = user.slice(0, Math.min(2, user.length));
+  return shown + new Array(Math.max(user.length - shown.length, 1) + 1).join('*') + mail.slice(at);
+}
+
+function showDuplicateNotice(info){
+  dupContext = info;
+  var box = document.getElementById('dupNotice');
+  if (!box) return;
+  box.hidden = false;
+  box.innerHTML =
+    '<div class="dup-box">' +
+      '<div class="dup-head">' + ICON_WARN + '<span>هذه البيانات مسجّلة لدينا بالفعل</span></div>' +
+      '<p class="dup-text">سبق استلام طلبك في <strong>' + escapeHtml(info.heading || '') + '</strong> بنفس الرقم القومي، ولم يُسجّل مرة أخرى حتى لا تتكرر بياناتك في سجلات المكتب.</p>' +
+      '<p class="dup-text">لو كنت محتاجًا تعديل أي بيانات، أمامك طريقتان:</p>' +
+      '<ol class="dup-steps">' +
+        '<li>افتح البريد الإلكتروني الذي وصلك عند التسجيل الأول واضغط على أيقونة «تعديل البيانات» الموجودة فيه.</li>' +
+        '<li>أو اضغط الأيقونة التالية، وسيصلك بريد إلكتروني جديد على نفس العنوان يحتوي على أيقونة «تعديل البيانات» — بمجرد الضغط عليها تعود إلى الموقع وتبدأ التعديل، ويُسجّل التعديل في النظام.</li>' +
+      '</ol>' +
+      '<button type="button" class="btn-sendedit" id="resendEditBtn">' + ICON_MAIL_EDIT +
+        '<span id="resendEditLabel">إرسال إيميل جديد للتعديل</span></button>' +
+      '<p class="dup-status" id="resendStatus" role="status" aria-live="polite"></p>' +
+    '</div>';
+  document.getElementById('resendEditBtn').addEventListener('click', requestEditEmail);
+  box.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block:'center' });
+}
+
+function requestEditEmail(){
+  if (!dupContext || resendBusy) return;
+  var btn = document.getElementById('resendEditBtn');
+  var label = document.getElementById('resendEditLabel');
+  var st = document.getElementById('resendStatus');
+  if (!btn || !st) return;
+
+  resendBusy = true;
+  clearTimeout(resendCooldownTimer);
+  btn.disabled = true;
+  btn.classList.add('is-sending');
+  if (label) label.textContent = 'جاري الإرسال...';
+  st.className = 'dup-status';
+  st.textContent = 'جاري تجهيز رابط التعديل وإرساله إلى بريدك الإلكتروني...';
+
+  var settled = false;
+  var timer = setTimeout(function(){ finish(null); }, 25000);
+
+  function finish(data){
+    if (settled) return;
+    settled = true;
+    clearTimeout(timer);
+    resendBusy = false;
+    btn.classList.remove('is-sending');
+
+    if (data && data.sent){
+      var to = data.email || maskEmail(dupContext.email);
+      st.className = 'dup-status ok';
+      st.textContent = 'تم إرسال الإيميل بنجاح' + (to ? ' إلى: ' + to : '') +
+        ' — افتح الرسالة واضغط على أيقونة «تعديل البيانات» لتعود إلى الموقع وتبدأ التعديل. ولو لم تجدها راجع مجلد البريد غير المرغوب (Spam).';
+      if (label) label.textContent = 'تم الإرسال ✓';
+      // Short cool-down so a nervous click doesn't mail them five times.
+      resendCooldownTimer = setTimeout(function(){
+        var b = document.getElementById('resendEditBtn');
+        var l = document.getElementById('resendEditLabel');
+        if (!b) return;
+        b.disabled = false;
+        if (l) l.textContent = 'إعادة إرسال إيميل التعديل';
+      }, 60000);
+      return;
+    }
+
+    btn.disabled = false;
+    if (label) label.textContent = 'إعادة المحاولة';
+    st.className = 'dup-status bad';
+    var reason = data && data.reason;
+    if (reason === 'notfound'){
+      st.textContent = 'لم نتمكن من العودة إلى تسجيل سابق بهذا الرقم القومي في هذا البرنامج. تأكد من الرقم القومي، أو تواصل مع مكتب الدراسات العليا على ' + CONFIG.targetEmail + '.';
+    } else if (reason === 'nomail'){
+      st.textContent = 'تسجيلك موجود لكن لا يوجد عليه بريد إلكتروني مسجّل. برجاء التواصل مع مكتب الدراسات العليا على ' + CONFIG.targetEmail + '.';
+    } else if (reason === 'quota'){
+      st.textContent = 'تم طلب رابط تعديل منذ قليل. برجاء مراجعة بريدك الإلكتروني أولًا قبل إعادة الإرسال.';
+    } else {
+      st.textContent = 'تعذّر إرسال الإيميل الآن. حاول مرة أخرى بعد قليل، أو استخدم رابط «تعديل البيانات» في بريد التسجيل الأول، أو راسل المكتب على ' + CONFIG.targetEmail + '.';
+    }
+  }
+
+  jsonp('resendEditLink', {
+    program: dupContext.program,
+    nid: dupContext.nid,
+    heading: dupContext.heading
+  }, finish);
+}
+
 function handleSubmit(heading, def){
   var fields = allFieldsOf(def.sections);
   var values = collectValues(fields);
   var bad = firstInvalid(fields, values);
   var errBox = document.getElementById('dynErr');
+  hideDuplicateNotice();
   if (bad) {
     errBox.textContent = 'برجاء استكمال الحقل المطلوب: ' + bad.label;
     var badEl = document.getElementById('df_' + bad.key) || document.querySelector('input[name="df_'+bad.key+'"]');
@@ -3309,6 +3484,7 @@ function handleSubmit(heading, def){
     var receiptRows = [['البرنامج', effectiveHeading], ['التاريخ', dateStr]].concat(rows.slice(1));
 
     lastSubmission = {
+      isEdit: !!state.editToken,
       program: program.label,
       heading: effectiveHeading,
       date: dateStr,
@@ -3324,6 +3500,13 @@ function handleSubmit(heading, def){
       submitToSheet(sheetProgram, rows);
     }
     renderReceipt(receiptRows);
+    // The confirmation screen doubles as the "edit saved" screen.
+    var confirmTitle = document.getElementById('confirmTitle');
+    var confirmLede = document.getElementById('confirmLede');
+    if (confirmTitle) confirmTitle.textContent = lastSubmission.isEdit ? 'تم حفظ التعديل' : 'تم تجهيز طلبك';
+    if (confirmLede) confirmLede.textContent = lastSubmission.isEdit
+      ? 'تم تحديث بياناتك في سجلات مكتب الدراسات العليا، وسُجّل التعديل في النظام. دوسي "نسخة بالبريد الإلكتروني" لإرسال نسخة محدّثة للمكتب.'
+      : 'دوسي "نسخة بالبريد الإلكتروني" — هتتنسخ كل بياناتك تلقائيًا، وهتتفتح رسالة جاهزة لمكتب الدراسات العليا، الصقي البيانات (Ctrl+V) في نص الرسالة قبل الإرسال.';
     showView('confirm');
   }
 
@@ -3338,9 +3521,13 @@ function handleSubmit(heading, def){
   jsonp('checkDuplicate', { program: sheetProgram, nid: nid, heading: effectiveHeading }, function(data){
     if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = 'تسجيل الطلب'; }
     if (data && data.exists) {
-      errBox.textContent = 'هذه البيانات مسجّلة لدينا بالفعل وسبق إرسالها. لتعديل بياناتك افتحي البريد الإلكتروني الذي وصلك عند التسجيل الأول واضغطي على رابط "تعديل البيانات" الموجود فيه.';
-      var idEl = document.getElementById('df_' + def.idField);
-      if (idEl && idEl.scrollIntoView) idEl.scrollIntoView({ behavior:'smooth', block:'center' });
+      errBox.textContent = 'هذه البيانات مسجّلة لدينا بالفعل وسبق إرسالها — لم يتم تسجيلها مرة أخرى.';
+      showDuplicateNotice({
+        program: sheetProgram,
+        heading: effectiveHeading,
+        nid: nid,
+        email: def.contact ? (values[def.contact.email] || '') : ''
+      });
       return;
     }
     proceed();
@@ -3363,14 +3550,15 @@ document.getElementById('sendMailBtn').addEventListener('click', function(){
   var full = fullDetailsText();
   copyText(full, 'تم نسخ كل البيانات — الصقها في نص الرسالة');
 
-  var subject = 'تسجيل جديد - ' + lastSubmission.heading + ' - ' + (lastSubmission.contactName || '');
+  var kind = lastSubmission.isEdit ? 'تعديل بيانات' : 'تسجيل جديد';
+  var subject = kind + ' - ' + lastSubmission.heading + ' - ' + (lastSubmission.contactName || '');
   var body = [
-    'تسجيل جديد — ' + lastSubmission.heading + ' — كلية العلوم، جامعة المنصورة',
+    kind + ' — ' + lastSubmission.heading + ' — كلية العلوم، جامعة المنصورة',
     '',
     'الاسم: ' + (lastSubmission.contactName || ''),
     'رقم الهاتف: ' + (lastSubmission.contactPhone || ''),
     'البريد الإلكتروني: ' + (lastSubmission.contactEmail || ''),
-    'تاريخ التسجيل: ' + lastSubmission.date,
+    (lastSubmission.isEdit ? 'تاريخ التعديل: ' : 'تاريخ التسجيل: ') + lastSubmission.date,
     '',
     '⚠️ تم نسخ كل تفاصيل الاستمارة إلى الحافظة تلقائيًا — الصقها هنا (Ctrl+V) قبل الإرسال.'
   ].join('\n');
