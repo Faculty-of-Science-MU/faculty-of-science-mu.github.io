@@ -216,6 +216,25 @@
   .radio-opt:has(input:checked){ border-color:var(--gold); background:#fff3d6; }
   .radio-opt input{ accent-color:var(--emerald); }
 
+  /* الدبلومة / الماجستير / الدكتوراه: كتل منفصلة بعناوين واضحة */
+  .qgroup.degree-block + .qgroup.degree-block{
+    border-top:2px solid var(--line);
+    padding-top:26px;
+    margin-top:12px;
+  }
+  .qlabel.degree-label{
+    font-family:'Amiri', Georgia, serif;
+    font-size:1.5rem; font-weight:700; color:var(--emerald);
+    display:flex; align-items:center; gap:10px;
+    margin-bottom:14px;
+  }
+  .qlabel.degree-label::before{
+    content:""; width:6px; height:26px; border-radius:3px; flex:none;
+    background:linear-gradient(180deg, var(--gold-bright), var(--gold));
+  }
+  .qlabel.degree-label .opt{ font-family:'Tajawal', sans-serif; font-size:.74rem; }
+  @media (max-width:480px){ .qlabel.degree-label{ font-size:1.25rem; } }
+
   .check-groups{ display:grid; gap:18px; }
   .check-group-title{
     font-size:.82rem; font-weight:800; color:var(--emerald);
@@ -3164,22 +3183,21 @@ var CORRECTION_DEF = {
   banner: 'نموذج مواصفات إجابة التصحيح الإلكتروني — فصل الخريف · العام الجامعي ' + academicYearLabel() + ' · برجاء إجابة النموذج عند تسليم الكنترول الفرعي بعد انتهاء الامتحان.',
   sections: [
     { title:'بيانات المقرر', fields: [
-      { key:'corr_term',        label:'الفصل الدراسي', type:'select', options:['فصل الخريف', 'فصل الربيع'], def:'فصل الخريف', required:true },
+      { key:'corr_term',        label:'الفصل الدراسي', type:'select', options:['فصل الخريف'], def:'فصل الخريف', required:true },
       { key:'corr_instructor',  label:'أستاذ المقرر', type:'text', required:true },
       { key:'corr_mobile',      label:'رقم الموبايل', type:'text', required:true },
       { key:'corr_email',       label:'البريد الإلكتروني', type:'email', required:true },
       { key:'corr_course_name', label:'اسم المقرر', type:'text', required:true },
       { key:'corr_course_code', label:'كود المقرر', type:'text', required:true },
       { key:'corr_exam_date',   label:'تاريخ الامتحان', type:'date', required:true },
-      { key:'corr_level',       label:'المستوى', type:'radio', options:['الأول', 'الثاني', 'الثالث', 'الرابع'], required:true },
       { key:'corr_total_mark',  label:'درجة الامتحان', type:'text', required:true },
       { key:'corr_models',      label:'عدد النماذج', type:'text', required:true }
     ]}
   ].concat(CORRECTION_QTYPES.map(correctionQuestionSection)).concat([
-    { title:'البرنامج الدراسي — اختر القسم ثم التخصص', fields: [
-      { key:'corr_diploma', label:'أولًا: الدبلومة', type:'checkboxes', groups: pgProgramGroups('diploma'), required:false },
-      { key:'corr_master',  label:'ثانيًا: الماجستير', type:'checkboxes', groups: pgProgramGroups('degree'), required:false },
-      { key:'corr_phd',     label:'ثالثًا: الدكتوراه', type:'checkboxes', groups: pgProgramGroups('degree'), required:false }
+    { title:'البرنامج الدراسي — اختر القسم ثم التخصص (برنامج واحد على الأقل)', fields: [
+      { key:'corr_diploma', label:'الدبلومة', type:'checkboxes', groups: pgProgramGroups('diploma'), required:false, noOptionalMark:true, blockClass:'degree-block', labelClass:'degree-label' },
+      { key:'corr_master',  label:'الماجستير', type:'checkboxes', groups: pgProgramGroups('degree'), required:false, noOptionalMark:true, blockClass:'degree-block', labelClass:'degree-label' },
+      { key:'corr_phd',     label:'الدكتوراه', type:'checkboxes', groups: pgProgramGroups('degree'), required:false, noOptionalMark:true, blockClass:'degree-block', labelClass:'degree-label' }
     ]},
   ]),
   contact: { name:'corr_instructor', phone:'corr_mobile', email:'corr_email' },
@@ -3258,9 +3276,11 @@ function fieldInputHtml(f){
 }
 
 function renderField(f){
-  var reqMark = f.required ? '' : ' <span class="opt">(اختياري)</span>';
+  var reqMark = (f.required || f.noOptionalMark) ? '' : ' <span class="opt">(اختياري)</span>';
   if (f.type === 'checkboxes') {
-    return '<div class="qgroup"><div class="qlabel">'+f.label+reqMark+'</div>'+fieldInputHtml(f)+'</div>';
+    var blockCls = 'qgroup' + (f.blockClass ? ' ' + f.blockClass : '');
+    var labelCls = 'qlabel' + (f.labelClass ? ' ' + f.labelClass : '');
+    return '<div class="'+blockCls+'"><div class="'+labelCls+'">'+f.label+reqMark+'</div>'+fieldInputHtml(f)+'</div>';
   }
   if (f.type === 'radio') {
     return '<div class="qgroup"><div class="qlabel">'+f.label+reqMark+'</div>'+fieldInputHtml(f)+'</div>';
