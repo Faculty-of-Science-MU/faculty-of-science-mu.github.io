@@ -215,7 +215,7 @@ var ADMIN_USERS = {
     welcome: 'أهلًا بفريق إدارة الدراسات العليا' }
 };
 
-var PROGRAM_LABELS = { 'الماجستير':'الماجستير', 'الدكتوراه':'الدكتوراه', 'الشهادات':'الشهادات', 'الوافدين':'الوافدين (طلبات قديمة)', 'الإفادات العامة':'الإفادات العامة' };
+var PROGRAM_LABELS = { 'الماجستير':'الماجستير', 'الدكتوراه':'الدكتوراه', 'الشهادات':'الشهادات', 'الوافدين':'الوافدين (طلبات قديمة)', 'الإفادات العامة':'الإفادات العامة', 'التصحيح الإلكتروني':'التصحيح الإلكتروني' };
 
 function jsonp(action, params, cb, baseUrl){
   var cbName = '__cb_' + action + '_' + Date.now() + '_' + Math.floor(Math.random()*1e6);
@@ -339,8 +339,15 @@ function mergeEditStats(data, es){
   });
   return data;
 }
+// The denominator follows however many programme sheets the backend
+// reports, so adding a sheet never leaves the dashboard reading 5 / 4.
+function programCount(data){
+  var n = Object.keys(data.programs || {}).length;
+  return n > 0 ? n : 1;
+}
+
 function computeScore(data){
-  var coverage = (data.activePrograms || 0) / 4;
+  var coverage = (data.activePrograms || 0) / programCount(data);
   var participation = Math.min((data.total || 0) / 100, 1);
   var recency = 0;
   if (data.latestSubmission){
@@ -369,11 +376,11 @@ function buildInsights(data){
     var sharePct = Math.round((data.programs[top].total / data.total) * 100);
     items.push(['🏆', 'أعلى البرامج تسجيلًا هو ' + (PROGRAM_LABELS[top] || top) + ' بعدد ' + data.programs[top].total + ' طالب، ويمثل ' + sharePct + '% من إجمالي التسجيلات.']);
   }
-  items.push(['🧭', 'نسبة تغطية البرامج بلغت ' + Math.round((data.activePrograms/4)*100) + '% (' + data.activePrograms + ' من 4 برامج تستقبل تسجيلات).']);
+  items.push(['🧭', 'نسبة تغطية البرامج بلغت ' + Math.round((data.activePrograms/programCount(data))*100) + '% (' + data.activePrograms + ' من ' + programCount(data) + ' برامج تستقبل تسجيلات).']);
   var pct = data.total > 0 ? Math.round((data.totalIncoming / data.total) * 100) : 0;
   items.push(['🌍', 'نسبة الطلاب الوافدين من إجمالي المسجلين ' + pct + '% (' + data.totalIncoming + ' من ' + data.total + ').']);
-  if (data.activePrograms === 4){
-    items.push(['✅', 'جميع البرامج الأربعة سجّلت طلابًا — تغطية كاملة.']);
+  if (data.activePrograms === programCount(data)){
+    items.push(['✅', 'جميع البرامج سجّلت طلبات — تغطية كاملة.']);
   }
   items.push(['✏️', 'عدد التعديلات التي نفّذها الطلاب على بياناتهم ' + (data.totalEdits || 0) + '، مقابل ' + (data.totalEditRequests || 0) + ' طلبًا لإرسال رابط تعديل بالبريد الإلكتروني.']);
   if (data.latestSubmission){
@@ -452,7 +459,7 @@ function renderStats(data){
   html += '<div class="stat-card"><div class="num">' + data.total + '</div><div class="lbl">إجمالي المسجلين</div></div>';
   html += '<div class="stat-card"><div class="num">' + data.totalLocal + '</div><div class="lbl">مصريون</div></div>';
   html += '<div class="stat-card"><div class="num">' + data.totalIncoming + '</div><div class="lbl">وافدون</div></div>';
-  html += '<div class="stat-card"><div class="num">' + (data.activePrograms||0) + ' / 4</div><div class="lbl">برامج تستقبل تسجيلًا</div></div>';
+  html += '<div class="stat-card"><div class="num">' + (data.activePrograms||0) + ' / ' + programCount(data) + '</div><div class="lbl">برامج تستقبل تسجيلًا</div></div>';
   html += '<div class="stat-card"><div class="num">' + (data.totalRegistration||0) + '</div><div class="lbl">قيد وتسجيل</div></div>';
   html += '<div class="stat-card"><div class="num">' + (data.totalCommittee||0) + '</div><div class="lbl">تشكيل لجان</div></div>';
   html += '<div class="stat-card"><div class="num">' + (data.totalVisits||0) + '</div><div class="lbl">مشاهدات الموقع (من الآن)</div></div>';
