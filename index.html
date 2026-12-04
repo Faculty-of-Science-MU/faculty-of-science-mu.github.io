@@ -369,6 +369,23 @@
     padding:20px 18px 22px;
     box-shadow:0 16px 30px -22px rgba(0,0,0,.85);
   }
+  .fail-box{
+    display:grid; gap:12px; justify-items:center; text-align:center;
+    border:2px solid var(--danger); border-radius:10px;
+    background:#fff5f2; padding:20px 18px 22px;
+  }
+  .fail-box .fail-head{
+    display:flex; align-items:center; gap:8px; justify-content:center;
+    font-family:'Amiri', Georgia, serif; font-size:1.15rem; font-weight:700; color:var(--danger);
+  }
+  .fail-box .fail-head svg{ width:24px; height:24px; flex:none; }
+  .fail-box p{ margin:0; font-size:.9rem; line-height:1.95; color:var(--text-on-parchment); max-width:54ch; }
+  .fail-box .keep{ font-weight:800; color:var(--danger); }
+  .fail-box code{
+    background:#fffdf7; border:1px solid var(--line); border-radius:5px;
+    padding:2px 8px; font-size:.86rem; color:var(--emerald);
+  }
+
   .dup-box .dup-head{
     display:flex; align-items:center; gap:8px; justify-content:center;
     font-family:'Amiri', Georgia, serif; font-size:1.12rem; font-weight:700;
@@ -3424,6 +3441,7 @@ function renderBranchPicker(heading, branch){
 }
 
 function renderFormFields(heading, def){
+  loadKnownPrograms();   // answer is ready long before the form is finished
   document.getElementById('formHeading').textContent = state.editToken ? 'تعديل البيانات المُرسلة' : 'بيانات المتقدم';
   var bannerHtml = def.banner ? '<div class="alert-banner">'+def.banner+'</div>' : '';
   var linksHtml = renderDownloadLinks(def.downloadLinks);
@@ -3633,6 +3651,68 @@ function requestEditEmail(){
   }, finish);
 }
 
+/* ---- Guard against a silent loss -------------------------------
+   The submission POST is fire-and-forget (mode:'no-cors'), so the page never
+   learns whether the backend stored anything. If the Apps Script has no sheet
+   registered for this programme it answers with an error nobody can read, and
+   the form is gone while the screen says "done".
+   getStats lists the programmes the backend really has sheets for, on every
+   deployment old or new, so it is used as the check. It is fetched once, the
+   moment a form is opened, so by submit time the answer is already in hand.
+   If it cannot be fetched at all, submission proceeds exactly as before. ---- */
+var knownPrograms = null;        // null = not asked | 'loading' | 'failed' | [names]
+var knownWaiters = [];
+
+function loadKnownPrograms(){
+  if (knownPrograms !== null) return;
+  knownPrograms = 'loading';
+  var settled = false;
+  function finish(data){
+    if (settled) return;
+    settled = true;
+    clearTimeout(timer);
+    knownPrograms = (data && data.programs) ? Object.keys(data.programs) : 'failed';
+    var waiting = knownWaiters;
+    knownWaiters = [];
+    waiting.forEach(function(w){ w(); });
+  }
+  var timer = setTimeout(function(){ finish(null); }, 20000);
+  jsonp('getStats', {}, finish);
+}
+
+function withKnownPrograms(cb){
+  if (knownPrograms === null) loadKnownPrograms();
+  if (knownPrograms !== 'loading') { cb(knownPrograms); return; }
+  var done = false;
+  var t = setTimeout(function(){ if (!done){ done = true; cb('failed'); } }, 8000);
+  knownWaiters.push(function(){
+    if (done) return;
+    done = true;
+    clearTimeout(t);
+    cb(knownPrograms);
+  });
+}
+
+var ICON_STOP = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">' +
+  '<circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5" stroke-linecap="round"/>' +
+  '<circle cx="12" cy="16.6" r="1.1" fill="currentColor" stroke="none"/></svg>';
+
+function showNotSavedError(program){
+  var box = document.getElementById('dupNotice');
+  if (!box) return;
+  box.hidden = false;
+  box.innerHTML =
+    '<div class="fail-box">' +
+      '<div class="fail-head">' + ICON_STOP + '<span>\u0644\u0645 \u064a\u062a\u0645 \u0627\u0644\u062d\u0641\u0638 \u2014 \u0644\u0627 \u062a\u063a\u0644\u0642 \u0627\u0644\u0635\u0641\u062d\u0629</span></div>' +
+      '<p>\u0627\u0644\u0646\u0638\u0627\u0645 \u0644\u0627 \u064a\u062a\u0639\u0631\u0651\u0641 \u062d\u0627\u0644\u064a\u064b\u0627 \u0639\u0644\u0649 \u0628\u0631\u0646\u0627\u0645\u062c <code>' + escapeHtml(program) + '</code>\u060c ' +
+        '\u0648\u0644\u0648 \u0623\u0643\u0645\u0644\u0646\u0627 \u0627\u0644\u0625\u0631\u0633\u0627\u0644 \u0633\u062a\u0636\u064a\u0639 \u0628\u064a\u0627\u0646\u0627\u062a\u0643 \u062f\u0648\u0646 \u0623\u0646 \u064a\u0634\u0639\u0631 \u0628\u0647\u0627 \u0623\u062d\u062f.</p>' +
+      '<p class="keep">\u0628\u064a\u0627\u0646\u0627\u062a\u0643 \u0645\u0627 \u0632\u0627\u0644\u062a \u0623\u0645\u0627\u0645\u0643 \u0641\u064a \u0627\u0644\u0627\u0633\u062a\u0645\u0627\u0631\u0629 \u2014 \u0644\u0627 \u062a\u063a\u0644\u0642 \u0627\u0644\u0635\u0641\u062d\u0629.</p>' +
+      '<p>\u0628\u0631\u062c\u0627\u0621 \u0625\u0628\u0644\u0627\u063a \u0645\u0643\u062a\u0628 \u0627\u0644\u062f\u0631\u0627\u0633\u0627\u062a \u0627\u0644\u0639\u0644\u064a\u0627 (' + CONFIG.targetEmail + ') ' +
+        '\u062b\u0645 \u0627\u0636\u063a\u0637 \u0627\u0644\u0625\u0631\u0633\u0627\u0644 \u0645\u0631\u0629 \u0623\u062e\u0631\u0649 \u0628\u0639\u062f \u0625\u0628\u0644\u0627\u063a\u0647\u0645.</p>' +
+    '</div>';
+  box.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block:'center' });
+}
+
 function handleSubmit(heading, def){
   var fields = allFieldsOf(def.sections);
   var values = collectValues(fields);
@@ -3662,6 +3742,19 @@ function handleSubmit(heading, def){
   var effectiveHeading = def.dynamicHeadingField && values[def.dynamicHeadingField]
     ? heading + ' — ' + values[def.dynamicHeadingField]
     : heading;
+
+  // Nothing is sent, and no success screen is shown, until the backend is
+  // known to have a sheet for this programme.
+  function guardedProceed(){
+    withKnownPrograms(function(list){
+      if (list && list !== 'failed' && list.indexOf(sheetProgram) === -1){
+        if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = def.submitLabel || '\u062a\u0633\u062c\u064a\u0644 \u0627\u0644\u0637\u0644\u0628'; }
+        showNotSavedError(sheetProgram);
+        return;
+      }
+      proceed();
+    });
+  }
 
   function proceed(){
     var now = new Date();
@@ -3706,10 +3799,10 @@ function handleSubmit(heading, def){
 
   // Editing an already-submitted record skips the duplicate check -- it's
   // an update to the same row, not a brand-new submission.
-  if (state.editToken || !def.idField || def.allowMultiple) { proceed(); return; }
+  if (state.editToken || !def.idField || def.allowMultiple) { guardedProceed(); return; }
 
   var nid = values[def.idField];
-  if (!nid) { proceed(); return; }
+  if (!nid) { guardedProceed(); return; }
 
   if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = 'جاري التحقق...'; }
   jsonp('checkDuplicate', { program: sheetProgram, nid: nid, heading: effectiveHeading }, function(data){
@@ -3724,7 +3817,7 @@ function handleSubmit(heading, def){
       });
       return;
     }
-    proceed();
+    guardedProceed();
   });
 }
 
