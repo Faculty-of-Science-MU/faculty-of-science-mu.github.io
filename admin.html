@@ -78,6 +78,23 @@
   .btn-toggle.to-open{ background:var(--safe); border-color:var(--safe); color:#fff; }
   .btn-toggle:disabled{ opacity:.6; cursor:wait; }
 
+  /* ---- dashboard tabs: statistics vs control room ---- */
+  .tab-row{ display:flex; gap:10px; justify-content:center; flex-wrap:wrap; margin:0 0 22px; }
+  .tab-btn{
+    appearance:none; cursor:pointer; font:inherit; font-weight:800; font-size:.9rem;
+    display:inline-flex; align-items:center; gap:8px;
+    border:1px solid var(--gold); border-radius:999px; padding:11px 22px;
+    background:#fffdf7; color:var(--emerald);
+    transition:background .15s ease, color .15s ease, transform .15s ease;
+  }
+  .tab-btn:hover{ background:#fff3d6; }
+  .tab-btn.active{
+    background:linear-gradient(180deg, var(--gold-bright), var(--gold));
+    color:#241a06; box-shadow:0 10px 20px -12px rgba(120,90,20,.7);
+  }
+  .tab-btn .ic{ width:18px; height:18px; flex:none; }
+  .tab-panel[hidden]{ display:none !important; }
+
   .section-title{ font-size:1.1rem; margin:30px 0 14px; display:flex; align-items:center; gap:8px; color:var(--emerald); font-weight:800; }
   .section-title .l{ flex:1; height:1px; background:linear-gradient(90deg, var(--gold), transparent); }
 
@@ -153,6 +170,48 @@
   .bar-seg.outside .val{ color:var(--ink); padding-inline-start:4px; }
 
   .trend-wrap{ overflow-x:auto; }
+
+  /* ---- e-correction requests ---- */
+  .corr-tools{ display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin:14px 0 12px; }
+  .corr-tools input[type=search]{
+    flex:1; min-width:180px; padding:10px 14px; border:1px solid var(--gold);
+    border-radius:8px; font:inherit; font-size:.9rem; background:#fffdf7; color:var(--ink);
+  }
+  .corr-tools input[type=search]:focus{ outline:2px solid var(--emerald-2); outline-offset:1px; }
+  .corr-count{ color:var(--text-muted); font-size:.8rem; white-space:nowrap; }
+
+  .corr-list{ display:grid; gap:12px; }
+  .corr-card{
+    background:#fffdf7; border:1px solid var(--gold); border-radius:10px;
+    padding:14px 16px; display:grid; gap:10px;
+  }
+  .corr-card.done{ background:#f3f7f3; border-color:var(--safe); }
+  .corr-head{ display:flex; justify-content:space-between; align-items:flex-start; gap:10px; flex-wrap:wrap; }
+  .corr-name{ font-weight:800; color:var(--emerald); font-size:1rem; }
+  .corr-course{ color:var(--text-muted); font-size:.82rem; margin-top:2px; }
+  .corr-badge{
+    font-size:.72rem; font-weight:800; border-radius:999px; padding:5px 12px; white-space:nowrap;
+    background:#fff3d6; border:1px solid var(--gold); color:#6b4e12;
+  }
+  .corr-badge.done{ background:var(--safe); border-color:var(--safe); color:#fff; }
+  .corr-meta{ display:flex; flex-wrap:wrap; gap:6px 14px; font-size:.79rem; color:var(--ink); }
+  .corr-meta span b{ color:var(--text-muted); font-weight:600; }
+  .corr-progs{ font-size:.78rem; color:var(--emerald); line-height:1.7; }
+  .corr-actions{ display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+  .btn-notify{
+    appearance:none; border:1px solid var(--gold); cursor:pointer; font:inherit;
+    font-weight:800; font-size:.82rem; padding:9px 18px; border-radius:999px;
+    background:linear-gradient(180deg, var(--gold-bright), var(--gold)); color:#241a06;
+  }
+  .btn-notify:disabled{ opacity:.55; cursor:default; }
+  .btn-wa{
+    appearance:none; border:1px solid var(--safe); background:transparent; color:var(--safe);
+    font:inherit; font-weight:700; font-size:.82rem; padding:9px 16px; border-radius:999px;
+    cursor:pointer; text-decoration:none; display:inline-block;
+  }
+  .corr-msg{ font-size:.78rem; min-height:1em; }
+  .corr-msg.ok{ color:var(--safe); font-weight:700; }
+  .corr-msg.bad{ color:var(--danger); font-weight:700; }
 </style>
 </head>
 <body>
@@ -185,6 +244,24 @@
         <button class="btn-toggle" id="toggleBtn" type="button" disabled>...</button>
       </div>
 
+      <div class="tab-row">
+        <button type="button" class="tab-btn active" id="tabStats">
+          <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M4 20V10M10 20V4M16 20v-7M22 20H2" stroke-linecap="round"/>
+          </svg>
+          <span>الإحصائيات</span>
+        </button>
+        <button type="button" class="tab-btn" id="tabControl">
+          <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="3" y="4" width="18" height="13" rx="1.6"/>
+            <path d="M9 21h6M12 17v4" stroke-linecap="round"/>
+            <path d="M8 10.5l2.5 2.5L16 7.5" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <span>شؤون الكنترول</span>
+        </button>
+      </div>
+
+      <div class="tab-panel" id="panelStats">
       <div class="vision-banner">🇪🇬 تم تطويره دعمًا لرؤية مصر 2030 — محور التعليم والبحث العلمي</div>
       <div class="report-head">
         <h2>تقرير إحصائيات الجودة</h2>
@@ -193,6 +270,16 @@
       </div>
 
       <div id="statsArea" class="loading">جاري تحميل الإحصائيات...</div>
+      </div><!-- /panelStats -->
+
+      <div class="tab-panel" id="panelControl" hidden>
+      <div class="section-title">نماذج التصحيح الإلكتروني<span class="l"></span></div>
+      <div class="corr-tools">
+        <input type="search" id="corrSearch" placeholder="بحث باسم الدكتور أو المقرر أو الكود أو القسم...">
+        <span class="corr-count" id="corrCount"></span>
+      </div>
+      <div id="corrArea" class="loading">جاري تحميل النماذج...</div>
+      </div><!-- /panelControl -->
 
       <div class="refresh-note">
         <span id="lastUpdated"></span> — <a href="#" class="muted-link" id="refreshLink">تحديث الآن</a>
@@ -262,6 +349,7 @@ function showDash(user){
   document.getElementById('welcomeName').textContent = user.welcome;
   refreshLock();
   refreshStats();
+  refreshCorrections();
 }
 
 /* ---- Lock toggle ---- */
@@ -505,10 +593,179 @@ function renderStats(data){
   area.innerHTML = html;
 }
 
+
+/* ---- E-correction requests ---------------------------------------
+   The office sees each lecturer's answer-specification form and, once the
+   exam is printed, tells them in one click to come for the bubble sheet.
+   The listing is fetched with the admin password: the backend refuses it
+   otherwise, so lecturers' contact details are not open to the /exec URL. */
+var corrItems = [];
+
+function adminPassword(){ return sessionStorage.getItem('adminPw') || ''; }
+
+function refreshCorrections(){
+  var area = document.getElementById('corrArea');
+  area.className = 'loading';
+  area.textContent = 'جاري تحميل النماذج...';
+  jsonp('listCorrections', { password: adminPassword() }, function(data){
+    if (!data || !data.ok){
+      area.className = 'loading';
+      area.textContent = (data && data.reason === 'unauthorized')
+        ? 'غير مصرح — سجّل الدخول مرة أخرى'
+        : 'تعذر تحميل النماذج';
+      return;
+    }
+    corrItems = data.items || [];
+    renderCorrections();
+  });
+}
+
+function corrMatches(it, q){
+  if (!q) return true;
+  return [it.instructor, it.course, it.code, it.programs, it.special, it.level, it.term]
+    .join(' ').toLowerCase().indexOf(q) !== -1;
+}
+
+function renderCorrections(){
+  var area = document.getElementById('corrArea');
+  var q = (document.getElementById('corrSearch').value || '').trim().toLowerCase();
+  var shown = corrItems.filter(function(it){ return corrMatches(it, q); });
+
+  document.getElementById('corrCount').textContent =
+    corrItems.length ? (shown.length + ' من ' + corrItems.length + ' نموذج') : '';
+
+  if (!corrItems.length){
+    area.className = 'loading';
+    area.textContent = 'لم يصل أي نموذج تصحيح بعد.';
+    return;
+  }
+  if (!shown.length){
+    area.className = 'loading';
+    area.textContent = 'لا توجد نتائج لهذا البحث.';
+    return;
+  }
+
+  area.className = '';
+  area.innerHTML = '<div class="corr-list">' + shown.map(function(it){
+    var done = !!it.notifiedAt;
+    var meta = [
+      it.code ? '<span><b>الكود:</b> ' + esc(it.code) + '</span>' : '',
+      it.level ? '<span><b>المستوى:</b> ' + esc(it.level) + '</span>' : '',
+      it.examDate ? '<span><b>الامتحان:</b> ' + esc(it.examDate) + '</span>' : '',
+      it.models ? '<span><b>النماذج:</b> ' + esc(it.models) + '</span>' : '',
+      it.mark ? '<span><b>الدرجة:</b> ' + esc(it.mark) + '</span>' : '',
+      it.regulation ? '<span><b>اللائحة:</b> ' + esc(it.regulation) + '</span>' : '',
+      it.term ? '<span><b>الفصل:</b> ' + esc(it.term) + '</span>' : ''
+    ].join('');
+
+    var wa = it.mobile ? ('<a class="btn-wa" target="_blank" rel="noopener noreferrer" href="https://wa.me/' +
+      encodeURIComponent(waNumber(it.mobile)) + '">واتساب</a>') : '';
+
+    return '<div class="corr-card' + (done ? ' done' : '') + '" id="corr-row-' + it.row + '">' +
+      '<div class="corr-head">' +
+        '<div><div class="corr-name">' + esc(it.instructor || '—') + '</div>' +
+        '<div class="corr-course">' + esc(it.course || '') + (it.submitted ? ' · ورد في ' + esc(it.submitted) : '') + '</div></div>' +
+        '<span class="corr-badge' + (done ? ' done' : '') + '">' +
+          (done ? '✔ تم الإخطار ' + esc(it.notifiedAt) : 'بانتظار الطباعة') +
+        '</span>' +
+      '</div>' +
+      (meta ? '<div class="corr-meta">' + meta + '</div>' : '') +
+      (it.programs ? '<div class="corr-progs">' + esc(it.programs) + '</div>' : '') +
+      (it.special ? '<div class="corr-progs">برنامج نوعي: ' + esc(it.special) + '</div>' : '') +
+      '<div class="corr-actions">' +
+        '<button type="button" class="btn-notify" data-row="' + it.row + '"' + (done ? ' disabled' : '') + '>' +
+          (done ? 'تم الإخطار' : 'تم طباعة الامتحان — أبلِغ الدكتور') +
+        '</button>' + wa +
+        '<span class="corr-msg" id="corr-msg-' + it.row + '"></span>' +
+      '</div>' +
+    '</div>';
+  }).join('') + '</div>';
+
+  Array.prototype.forEach.call(area.querySelectorAll('.btn-notify'), function(btn){
+    btn.addEventListener('click', function(){ notifyPrinted(btn); });
+  });
+}
+
+function esc(v){
+  return String(v == null ? '' : v).replace(/[&<>"]/g, function(c){
+    return { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c];
+  });
+}
+
+// Egyptian numbers are stored without the country code, so add it for wa.me.
+function waNumber(raw){
+  var d = String(raw || '').replace(/[^0-9]/g, '');
+  if (d.indexOf('00') === 0) d = d.slice(2);
+  if (d.indexOf('0') === 0) d = '2' + d;
+  return d;
+}
+
+function notifyPrinted(btn){
+  var row = btn.dataset.row;
+  var item = corrItems.filter(function(x){ return String(x.row) === String(row); })[0] || {};
+  if (!confirm('إرسال إخطار بطباعة الامتحان إلى:\n' +
+      (item.instructor || '') + '\n' + (item.course || '') +
+      '\n\nستصله رسالة لاستلام البابل شيت.')) return;
+
+  var msg = document.getElementById('corr-msg-' + row);
+  btn.disabled = true;
+  btn.textContent = 'جاري الإرسال...';
+  msg.className = 'corr-msg';
+  msg.textContent = '';
+
+  var settled = false;
+  var timer = setTimeout(function(){ finish(null); }, 30000);
+
+  function finish(data){
+    if (settled) return;
+    settled = true;
+    clearTimeout(timer);
+
+    if (data && data.sent){
+      msg.className = 'corr-msg ok';
+      msg.textContent = data.queued
+        ? 'تم التسجيل — الرسالة في الطابور وستُرسل تلقائيًا'
+        : '✔ تم إرسال الإخطار إلى ' + (data.email || '');
+      btn.textContent = 'تم الإخطار';
+      var card = document.getElementById('corr-row-' + row);
+      if (card) card.classList.add('done');
+      setTimeout(refreshCorrections, 1500);
+      return;
+    }
+
+    btn.disabled = false;
+    btn.textContent = 'تم طباعة الامتحان — أبلِغ الدكتور';
+    msg.className = 'corr-msg bad';
+    var reason = data && data.reason;
+    if (reason === 'already') msg.textContent = 'تم إخطاره من قبل بتاريخ ' + (data.notifiedAt || '');
+    else if (reason === 'nomail') msg.textContent = 'لا يوجد بريد إلكتروني في النموذج';
+    else if (reason === 'unauthorized') msg.textContent = 'غير مصرح — سجّل الدخول مرة أخرى';
+    else msg.textContent = 'تعذر الإرسال — حاول مرة أخرى';
+  }
+
+  jsonp('notifyPrinted', { password: adminPassword(), row: row }, finish);
+}
+
+/* ---- Dashboard tabs ---- */
+function showPanel(which){
+  var stats = (which === 'stats');
+  document.getElementById('panelStats').hidden = !stats;
+  document.getElementById('panelControl').hidden = stats;
+  document.getElementById('tabStats').classList.toggle('active', stats);
+  document.getElementById('tabControl').classList.toggle('active', !stats);
+}
+document.getElementById('tabStats').addEventListener('click', function(){ showPanel('stats'); });
+document.getElementById('tabControl').addEventListener('click', function(){ showPanel('control'); });
+
+document.getElementById('corrSearch').addEventListener('input', function(){
+  if (corrItems.length) renderCorrections();
+});
+
 document.getElementById('refreshLink').addEventListener('click', function(e){
   e.preventDefault();
   refreshLock();
   refreshStats();
+  refreshCorrections();
 });
 
 /* ---- Restore session ---- */

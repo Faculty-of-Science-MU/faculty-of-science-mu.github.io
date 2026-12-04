@@ -216,6 +216,12 @@
   .radio-opt:has(input:checked){ border-color:var(--gold); background:#fff3d6; }
   .radio-opt input{ accent-color:var(--emerald); }
 
+  .check-groups{ display:grid; gap:18px; }
+  .check-group-title{
+    font-size:.82rem; font-weight:800; color:var(--emerald);
+    background:#fff3d6; border:1px solid var(--line); border-radius:6px;
+    padding:6px 12px; margin-bottom:9px; display:inline-block;
+  }
   .check-grid{ display:grid; grid-template-columns:1fr; gap:8px; }
   @media (min-width:520px){ .check-grid{ grid-template-columns:1fr 1fr; } }
   @media (min-width:760px){ .check-grid{ grid-template-columns:1fr 1fr 1fr; } }
@@ -3081,7 +3087,7 @@ var INCOMING_DEF = {
 
 
 /* ==================================================================
-   التصحيح الإلكتروني — نموذج مواصفات إجابة (SCI-ESA-01-FM-04)
+   التصحيح الإلكتروني — نموذج مواصفات إجابة
    نفس ترتيب بنود نموذج شؤون الطلاب الورقي، بستايل هذا الموقع.
    ================================================================== */
 
@@ -3098,11 +3104,40 @@ var CORRECTION_STUDY_PROGRAMS = [
   'الفيزياء الحيوية', 'علوم البيئة', 'كيمياء وجيوفيزياء', 'كيمياء وكيمياء حيوية'
 ];
 
-var CORRECTION_SPECIAL_PROGRAMS = [
-  'التكنولوجيا الحيوية وتطبيقاتها', 'جيولوجيا البترول والتعدين', 'البتروكيماويات وتطبيقاتها',
-  'التحاليل التطبيقية في العلوم البيولوجية', 'الكيمياء والأدلة الجنائية', 'الفيزياء الطبية',
-  'الكيمياء الحيوية التطبيقية والبيولوجيا الجزيئية'
+
+// برامج الدراسات العليا المتاحة بكل قسم، كما في لوحات الأقسام.
+// الماجستير والدكتوراه يشتركان في نفس قائمة التخصصات.
+var PG_DEPARTMENTS = [
+  { dept:'النبات',
+    diploma:['الميكروبيولوجيا التطبيقية'],
+    degrees:['التصنيف الزهرى والفلورا المصرية', 'التكنولوجيا الحيوية وتطبيقاتها', 'فسيولوجيا النبات', 'الخلية والوراثة', 'البيئة النباتية', 'الميكروبيولوجى'] },
+  { dept:'الكيمياء',
+    diploma:['الكيمياء الحيوية', 'صناعة البوليمرات والبتروكيماويات'],
+    degrees:['الكيمياء غير العضوية', 'الكيمياء التحليلية', 'الكيمياء الفيزيائية', 'الكيمياء العضوية', 'الكيمياء الحيوية'] },
+  { dept:'الجيولوجيا',
+    diploma:[],
+    degrees:['الصخور والجيوكيمياء ورواسب الخامات', 'الصخور الرسوبية والترسيب', 'الطبقات والحفريات', 'الجيولوجيا البيئية', 'جيولوجيا البترول', 'جيولوجيا المياه', 'الجيوفيزياء التطبيقية'] },
+  { dept:'الرياضيات',
+    diploma:[],
+    degrees:['الرياضة البحتة', 'الرياضة التطبيقية', 'الإحصاء الرياضي', 'علوم الحاسب'] },
+  { dept:'الفيزياء',
+    diploma:['فيزياء الأشعة'],
+    degrees:['الفيزياء النظرية', 'الفيزياء الحيوية', 'الفيزياء التجريبية', 'الفيزياء الطبية'] },
+  { dept:'علم الحيوان',
+    diploma:['التحاليل المعملية البيولوجية'],
+    degrees:['بيولوجيا الخلية والأنسجة والوراثة', 'التشريح المقارن والأجنة', 'علم وظائف الأعضاء', 'الحشرات العام', 'العلوم البيئية', 'اللافقاريات والطفيليات'] }
 ];
+
+// القيمة المخزّنة تحمل اسم القسم مع التخصص، فيظل الصف مفهومًا في الإكسل
+// وحده، بينما تعرض الاستمارة اسم التخصص فقط تحت عنوان قسمه.
+function pgProgramGroups(kind){
+  var out = [];
+  PG_DEPARTMENTS.forEach(function(d){
+    var list = (kind === 'diploma') ? d.diploma : d.degrees;
+    if (list.length) out.push({ title: 'قسم ' + d.dept, options: list });
+  });
+  return out;
+}
 
 // كل نوع سؤال يأخذ قسمًا مستقلاً بحقوله الخاصة، فينزل كل رقم في عمود
 // مستقل في الإكسل بدل أن يتكدّس الكل في خانة واحدة.
@@ -3126,7 +3161,7 @@ function correctionQuestionSection(qt){
 }
 
 var CORRECTION_DEF = {
-  banner: 'نموذج مواصفات إجابة التصحيح الإلكتروني (SCI-ESA-01-FM-04) — فصل الخريف · العام الجامعي ' + academicYearLabel() + ' · برجاء إجابة النموذج عند تسليم الكنترول الفرعي بعد انتهاء الامتحان.',
+  banner: 'نموذج مواصفات إجابة التصحيح الإلكتروني — فصل الخريف · العام الجامعي ' + academicYearLabel() + ' · برجاء إجابة النموذج عند تسليم الكنترول الفرعي بعد انتهاء الامتحان.',
   sections: [
     { title:'بيانات المقرر', fields: [
       { key:'corr_term',        label:'الفصل الدراسي', type:'select', options:['فصل الخريف', 'فصل الربيع'], def:'فصل الخريف', required:true },
@@ -3136,22 +3171,23 @@ var CORRECTION_DEF = {
       { key:'corr_course_name', label:'اسم المقرر', type:'text', required:true },
       { key:'corr_course_code', label:'كود المقرر', type:'text', required:true },
       { key:'corr_exam_date',   label:'تاريخ الامتحان', type:'date', required:true },
-      { key:'corr_regulation',  label:'اللائحة', type:'select', options:['لائحة 2008', 'لائحة 2019'], required:true },
       { key:'corr_level',       label:'المستوى', type:'radio', options:['الأول', 'الثاني', 'الثالث', 'الرابع'], required:true },
       { key:'corr_total_mark',  label:'درجة الامتحان', type:'text', required:true },
       { key:'corr_models',      label:'عدد النماذج', type:'text', required:true }
     ]}
   ].concat(CORRECTION_QTYPES.map(correctionQuestionSection)).concat([
-    { title:'البرنامج الدراسي', fields: [
-      { key:'corr_study', label:'البرنامج الدراسي (اختيار متعدد)', type:'checkboxes', options: CORRECTION_STUDY_PROGRAMS, required:true }
+    { title:'البرنامج الدراسي — اختر القسم ثم التخصص', fields: [
+      { key:'corr_diploma', label:'أولًا: الدبلومة', type:'checkboxes', groups: pgProgramGroups('diploma'), required:false },
+      { key:'corr_master',  label:'ثانيًا: الماجستير', type:'checkboxes', groups: pgProgramGroups('degree'), required:false },
+      { key:'corr_phd',     label:'ثالثًا: الدكتوراه', type:'checkboxes', groups: pgProgramGroups('degree'), required:false }
     ]},
-    { title:'البرامج النوعية', fields: [
-      { key:'corr_special', label:'البرنامج النوعي', type:'checkboxes', options: CORRECTION_SPECIAL_PROGRAMS, required:false }
-    ]}
   ]),
   contact: { name:'corr_instructor', phone:'corr_mobile', email:'corr_email' },
   sheetLabel: 'التصحيح الإلكتروني',
   submitType: 'correction',
+  submitLabel: 'إرسال نموذج التصحيح',
+  confirmTitle: 'سوف يتم تجهيز نموذج التصحيح',
+  confirmNote: 'وصل نموذج مواصفات الإجابة إلى وحدة التصحيح الإلكتروني. سيصلك إخطار بالبريد فور طباعة الامتحان لاستلام البابل شيت.',
   // عضو هيئة التدريس يرسل نموذجًا لكل مقرر، فلا معنى لمنع التكرار.
   allowMultiple: true,
   customValidate: function(values){
@@ -3162,6 +3198,9 @@ var CORRECTION_DEF = {
       });
     });
     if (!filled) return 'برجاء ملء بيانات نوع سؤال واحد على الأقل من أنواع الأسئلة.';
+    if (!values.corr_diploma && !values.corr_master && !values.corr_phd) {
+      return 'برجاء اختيار برنامج واحد على الأقل (دبلومة أو ماجستير أو دكتوراه).';
+    }
     return null;
   }
 };
@@ -3188,10 +3227,20 @@ function fieldInputHtml(f){
     return '<select id="'+id+'"'+(f.required?' required':'')+'>'+opts+'</select>';
   }
   if (f.type === 'checkboxes') {
-    var boxes = f.options.map(function(o){
-      return '<label class="check-opt"><input type="checkbox" name="'+id+'" value="'+escapeHtml(o)+'"><span>'+escapeHtml(o)+'</span></label>';
-    }).join('');
-    return '<div class="check-grid">'+boxes+'</div>';
+    function optHtml(display, value){
+      return '<label class="check-opt"><input type="checkbox" name="'+id+'" value="'+escapeHtml(value)+'"><span>'+escapeHtml(display)+'</span></label>';
+    }
+    // Grouped: a heading per department, and the stored value carries the
+    // department so the Excel row still reads on its own.
+    if (f.groups) {
+      return '<div class="check-groups">' + f.groups.map(function(g){
+        return '<div class="check-group"><div class="check-group-title">'+escapeHtml(g.title)+'</div>' +
+          '<div class="check-grid">' + g.options.map(function(o){
+            return optHtml(o, g.title + ' \u2014 ' + o);
+          }).join('') + '</div></div>';
+      }).join('') + '</div>';
+    }
+    return '<div class="check-grid">' + f.options.map(function(o){ return optHtml(o, o); }).join('') + '</div>';
   }
   if (f.type === 'radio') {
     var row = f.options.map(function(o,i){
@@ -3358,7 +3407,7 @@ function renderFormFields(heading, def){
   document.getElementById('formHeading').textContent = state.editToken ? 'تعديل البيانات المُرسلة' : 'بيانات المتقدم';
   var bannerHtml = def.banner ? '<div class="alert-banner">'+def.banner+'</div>' : '';
   var linksHtml = renderDownloadLinks(def.downloadLinks);
-  var btnLabel = state.editToken ? 'حفظ التعديل' : 'تسجيل الطلب';
+  var btnLabel = state.editToken ? 'حفظ التعديل' : (def.submitLabel || 'تسجيل الطلب');
   var html =
     '<form id="dynForm" novalidate>' +
       bannerHtml +
@@ -3627,8 +3676,9 @@ function handleSubmit(heading, def){
     // The confirmation screen doubles as the "edit saved" screen.
     var confirmTitle = document.getElementById('confirmTitle');
     var confirmLede = document.getElementById('confirmLede');
-    if (confirmTitle) confirmTitle.textContent = lastSubmission.isEdit ? 'تم حفظ التعديل' : 'تم تجهيز طلبك';
-    if (confirmLede) confirmLede.textContent = lastSubmission.isEdit
+    if (confirmTitle) confirmTitle.textContent = lastSubmission.isEdit ? 'تم حفظ التعديل' : (def.confirmTitle || 'تم تجهيز طلبك');
+    if (confirmLede && def.confirmNote && !lastSubmission.isEdit) confirmLede.textContent = def.confirmNote;
+    else if (confirmLede) confirmLede.textContent = lastSubmission.isEdit
       ? 'تم تحديث بياناتك في سجلات مكتب الدراسات العليا، وسُجّل التعديل في النظام. دوسي "نسخة بالبريد الإلكتروني" لإرسال نسخة محدّثة للمكتب.'
       : 'دوسي "نسخة بالبريد الإلكتروني" — هتتنسخ كل بياناتك تلقائيًا، وهتتفتح رسالة جاهزة لمكتب الدراسات العليا، الصقي البيانات (Ctrl+V) في نص الرسالة قبل الإرسال.';
     showView('confirm');
@@ -3643,7 +3693,7 @@ function handleSubmit(heading, def){
 
   if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = 'جاري التحقق...'; }
   jsonp('checkDuplicate', { program: sheetProgram, nid: nid, heading: effectiveHeading }, function(data){
-    if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = 'تسجيل الطلب'; }
+    if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = def.submitLabel || 'تسجيل الطلب'; }
     if (data && data.exists) {
       errBox.textContent = 'هذه البيانات مسجّلة لدينا بالفعل وسبق إرسالها — لم يتم تسجيلها مرة أخرى.';
       showDuplicateNotice({
