@@ -2884,7 +2884,7 @@ var PROGRAMS = [
   { id:'certificate',  label:'الشهادات',        sub:'Certificates', icon:ICONS.certificate },
   { id:'incoming',     label:'الوافدين',        sub:'International', icon:ICONS.incoming },
   { id:'generalCert',  label:'الإفادات العامة', sub:'Certifications', icon:ICONS.generalCert },
-  { id:'correction',   label:'التصحيح الإلكتروني', sub:'E-Correction', icon:ICONS.correction }
+  { id:'correction',   label:'نموذج التصحيح الإلكتروني', sub:'Correction Form', icon:ICONS.correction }
 ];
 
 /* ==================================================================
@@ -3123,7 +3123,7 @@ var INCOMING_DEF = {
 
 
 /* ==================================================================
-   التصحيح الإلكتروني — نموذج مواصفات إجابة
+   نموذج التصحيح الإلكتروني — نموذج مواصفات إجابة
    نفس ترتيب بنود نموذج شؤون الطلاب الورقي، بستايل هذا الموقع.
    ================================================================== */
 
@@ -3218,11 +3218,11 @@ var CORRECTION_DEF = {
     ]},
   ]),
   contact: { name:'corr_instructor', phone:'corr_mobile', email:'corr_email' },
-  sheetLabel: 'التصحيح الإلكتروني',
+  sheetLabel: 'نموذج التصحيح الإلكتروني',
   submitType: 'correction',
   submitLabel: 'إرسال نموذج التصحيح',
   confirmTitle: 'سوف يتم تجهيز نموذج التصحيح',
-  confirmNote: 'وصل نموذج مواصفات الإجابة إلى وحدة التصحيح الإلكتروني. سيصلك إخطار بالبريد فور طباعة الامتحان لاستلام البابل شيت.',
+  confirmNote: 'وصل نموذج مواصفات الإجابة إلى وحدة التصحيح الإلكتروني بكنترول الدراسات العليا. وسيصل سيادتكم إخطار بالبريد فور طباعة البابل شيت لاستلامه.',
   // عضو هيئة التدريس يرسل نموذجًا لكل مقرر، فلا معنى لمنع التكرار.
   allowMultiple: true,
   customValidate: function(values){
