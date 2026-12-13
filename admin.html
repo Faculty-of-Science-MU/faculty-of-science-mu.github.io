@@ -374,18 +374,42 @@ var ADMIN_USERS = {
 
 var PROGRAM_LABELS = { 'الماجستير':'الماجستير', 'الدكتوراه':'الدكتوراه', 'الشهادات':'الشهادات', 'الوافدين':'الوافدين (طلبات قديمة)', 'الإفادات العامة':'الإفادات العامة', 'نموذج التصحيح الإلكتروني':'نموذج التصحيح الإلكتروني' };
 
-function jsonp(action, params, cb, baseUrl){
+// الأفعال التي مجرد قراءة -- آمنة أن تتكرر تلقائيًا لو الطلب الأول تأخر. ما يرسل إيميلًا (notifyPrinted) أو يكتب علامة (setFollowUp) يبقى محاولة واحدة حتى لا تتكرر رسالة أو علامة بسبب بطء في الرد.
+var JSONP_SAFE_RETRY = { getLock: true, getStats: true, editStats: true, listCorrections: true, listRecords: true };
+
+function jsonp(action, params, cb, baseUrl, _attempt){
+  _attempt = _attempt || 0;
   var cbName = '__cb_' + action + '_' + Date.now() + '_' + Math.floor(Math.random()*1e6);
-  window[cbName] = function(data){
-    cb(data);
-    delete window[cbName];
-    script.remove();
-  };
+  var done = false;
   var qs = 'action=' + encodeURIComponent(action) + '&callback=' + cbName;
   Object.keys(params || {}).forEach(function(k){ qs += '&' + k + '=' + encodeURIComponent(params[k]); });
   var script = document.createElement('script');
   script.src = (baseUrl || SHEETS_URL) + '?' + qs;
-  script.onerror = function(){ cb(null); delete window[cbName]; };
+
+  // خادم جوجل المجاني أحيانًا لا يرد أصلًا (لا خطأ تحميل ولا استدعاء onerror) -- مهلة زمنية تكشف هذا الطلب المعلّق.
+  var timer = setTimeout(fail, 12000);
+
+  window[cbName] = function(data){
+    if (done) return;
+    done = true;
+    clearTimeout(timer);
+    cb(data);
+    delete window[cbName];
+    script.remove();
+  };
+  function fail(){
+    if (done) return;
+    done = true;
+    clearTimeout(timer);
+    delete window[cbName];
+    script.remove();
+    if (JSONP_SAFE_RETRY[action] && _attempt < 2) {
+      setTimeout(function(){ jsonp(action, params, cb, baseUrl, _attempt + 1); }, 1000 * (_attempt + 1));
+    } else {
+      cb(null);
+    }
+  }
+  script.onerror = fail;
   document.body.appendChild(script);
 }
 
